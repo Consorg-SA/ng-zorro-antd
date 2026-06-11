@@ -62,6 +62,20 @@ describe('tree', () => {
         expect(component.treeComponent.getExpandedNodeList().length).toEqual(1);
       }));
 
+      it('should expand the specified node based on "expanded" property', fakeAsync(() => {
+        const { component, fixture, nativeElement } = testBed;
+        const nodes: NzTreeNodeOptions[] = structuredClone(component.nodes);
+        nodes.find(n => n.key === '0-1')!.expanded = true;
+        component.nodes = nodes;
+        fixture.detectChanges();
+        const shownNodes = nativeElement.querySelectorAll('nz-tree-node[builtin]');
+        expect(shownNodes.length).toEqual(4);
+        tick(300);
+        fixture.detectChanges();
+        // leaf node should not be included
+        expect(component.treeComponent.getExpandedNodeList().length).toEqual(1);
+      }));
+
       it('should expand all nodes while setting nzExpandAll', fakeAsync(() => {
         const { component, fixture, nativeElement } = testBed;
         component.expandAll = true;
@@ -72,6 +86,26 @@ describe('tree', () => {
         fixture.detectChanges();
         // leaf node should not be included
         expect(component.treeComponent.getExpandedNodeList().length).toEqual(4);
+      }));
+
+      it('should render checkbox state of nodes based on "checked" property', fakeAsync(() => {
+        const { component, fixture, nativeElement } = testBed;
+        component.expandAll = true; // Just for testing the selected state
+        const nodes: NzTreeNodeOptions[] = structuredClone(component.nodes);
+        nodes
+          .find(n => n.key === '0-0')!
+          .children!.filter(n => ['0-0-0', '0-0-1'].includes(n.key))
+          .forEach(n => (n.checked = true));
+        component.nodes = nodes;
+        fixture.detectChanges();
+        const checkedNodes = nativeElement.querySelectorAll('.ant-tree-checkbox-checked');
+        const halfCheckedNodes = nativeElement.querySelectorAll('.ant-tree-checkbox-indeterminate');
+        expect(checkedNodes.length).toEqual(2);
+        expect(halfCheckedNodes.length).toEqual(1);
+        tick(300);
+        fixture.detectChanges();
+        expect(component.treeComponent.getCheckedNodeList().length).toEqual(2);
+        expect(component.treeComponent.getHalfCheckedNodeList().length).toEqual(1);
       }));
 
       it('should render checkbox state of nodes based on nzCheckedKeys', fakeAsync(() => {
@@ -105,9 +139,44 @@ describe('tree', () => {
         expect(component.treeComponent.getHalfCheckedNodeList().length).toEqual(0);
       }));
 
+      it('node check should not affect other nodes based on nzCheckStrictly (using "checked" property)', fakeAsync(() => {
+        const { component, fixture, nativeElement } = testBed;
+        component.expandAll = true;
+        component.checkStrictly = true;
+        const nodes: NzTreeNodeOptions[] = structuredClone(component.nodes);
+        nodes
+          .find(n => n.key === '0-0')!
+          .children!.filter(n => ['0-0-0', '0-0-1'].includes(n.key))
+          .forEach(n => (n.checked = true));
+        component.nodes = nodes;
+        fixture.detectChanges();
+        const checkedNodes = nativeElement.querySelectorAll('.ant-tree-checkbox-checked');
+        const halfCheckedNodes = nativeElement.querySelectorAll('.ant-tree-checkbox-indeterminate');
+        expect(checkedNodes.length).toEqual(2);
+        expect(halfCheckedNodes.length).toEqual(0);
+        tick(300);
+        fixture.detectChanges();
+        expect(component.treeComponent.getCheckedNodeList().length).toEqual(2);
+        expect(component.treeComponent.getHalfCheckedNodeList().length).toEqual(0);
+      }));
+
       it('should select nodes based on nzSelectedKeys', fakeAsync(() => {
         const { component, fixture, nativeElement } = testBed;
         component.defaultSelectedKeys = ['0-0', '0-1'];
+        fixture.detectChanges();
+        // nzMultiple is true
+        const selectedNodes = nativeElement.querySelectorAll('.ant-tree-node-selected');
+        expect(selectedNodes.length).toEqual(2);
+        tick(300);
+        fixture.detectChanges();
+        expect(component.treeComponent.getSelectedNodeList().length).toEqual(2);
+      }));
+
+      it('should select nodes based on "selected" property', fakeAsync(() => {
+        const { component, fixture, nativeElement } = testBed;
+        const nodes: NzTreeNodeOptions[] = structuredClone(component.nodes);
+        nodes.filter(n => ['0-0', '0-1'].includes(n.key)).forEach(n => (n.selected = true));
+        component.nodes = nodes;
         fixture.detectChanges();
         // nzMultiple is true
         const selectedNodes = nativeElement.querySelectorAll('.ant-tree-node-selected');
